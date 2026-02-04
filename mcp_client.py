@@ -2,7 +2,7 @@
 """
 MCP Shop Client - A Python client for interacting with mcp.shop
 
-This client connects to mcp.shop via SSE transport and provides
+This client connects to mcp.shop via Streamable HTTP transport and provides
 methods to discover tools, list products, and place orders.
 
 Usage:
@@ -12,10 +12,10 @@ import asyncio
 import argparse
 import json
 from mcp import ClientSession
-from mcp.client.sse import sse_client
+from mcp.client.streamable_http import streamablehttp_client
 
 
-MCP_SHOP_URL = "https://mcp.shop/sse"
+MCP_SHOP_URL = "https://mcp.shop/mcp"
 
 
 class MCPShopClient:
@@ -29,7 +29,7 @@ class MCPShopClient:
     async def connect(self):
         """Connect to the MCP shop and initialize the session."""
         print(f"Connecting to {self.url}...")
-        return sse_client(self.url)
+        return streamablehttp_client(self.url)
 
     async def list_tools(self, session: ClientSession) -> list:
         """List all available tools from the MCP server."""
@@ -92,7 +92,7 @@ async def main():
     client = MCPShopClient(args.url)
 
     try:
-        async with sse_client(args.url) as (read_stream, write_stream):
+        async with streamablehttp_client(args.url) as (read_stream, write_stream, _):
             async with ClientSession(read_stream, write_stream) as session:
                 # Initialize the session
                 await session.initialize()

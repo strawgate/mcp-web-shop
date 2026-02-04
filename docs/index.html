@@ -564,11 +564,9 @@
                 // Connection state
                 connected: false,
                 connecting: false,
-                mcpEndpoint: 'https://mcp.shop/sse',
+                mcpEndpoint: 'https://mcp.shop/mcp',
                 sessionId: null,
-                eventSource: null,
                 messageId: 0,
-                pendingRequests: new Map(),
 
                 // UI state
                 activeTab: 'tools',
@@ -625,54 +623,8 @@
                     this.connecting = true;
                     this.log('info', `Connecting to ${this.mcpEndpoint}...`);
 
-                    // Close existing connection
-                    if (this.eventSource) {
-                        this.eventSource.close();
-                        this.eventSource = null;
-                    }
-
                     try {
-                        // Create SSE connection
-                        this.eventSource = new EventSource(this.mcpEndpoint);
-
-                        this.eventSource.onopen = () => {
-                            this.log('success', 'SSE connection opened');
-                        };
-
-                        // Handle endpoint message (contains the POST URL for messages)
-                        this.eventSource.addEventListener('endpoint', (event) => {
-                            const endpoint = event.data;
-                            this.postEndpoint = new URL(endpoint, this.mcpEndpoint).href;
-                            this.log('info', `Message endpoint: ${this.postEndpoint}`);
-
-                            // Initialize the session
-                            this.initializeSession();
-                        });
-
-                        // Handle MCP messages
-                        this.eventSource.addEventListener('message', (event) => {
-                            try {
-                                const data = JSON.parse(event.data);
-                                this.handleMcpMessage(data);
-                            } catch (e) {
-                                this.log('error', `Failed to parse message: ${e.message}`);
-                            }
-                        });
-
-                        this.eventSource.onerror = (error) => {
-                            this.log('error', 'SSE connection error');
-                            this.connected = false;
-                            this.connecting = false;
-                        };
-
-                        // Timeout for connection
-                        setTimeout(() => {
-                            if (this.connecting && !this.connected) {
-                                this.connecting = false;
-                                this.log('error', 'Connection timeout. Make sure mcp.shop is accessible.');
-                            }
-                        }, 10000);
-
+                        await this.initializeSession();
                     } catch (error) {
                         this.log('error', `Connection failed: ${error.message}`);
                         this.connecting = false;
@@ -680,11 +632,6 @@
                 },
 
                 async sendMessage(method, params = {}) {
-                    if (!this.postEndpoint) {
-                        this.log('error', 'Not connected - no endpoint available');
-                        return null;
-                    }
-
                     const id = ++this.messageId;
                     const message = {
                         jsonrpc: '2.0',
@@ -695,47 +642,37 @@
 
                     this.log('info', `Sending: ${method}`);
 
-                    return new Promise((resolve, reject) => {
-                        this.pendingRequests.set(id, { resolve, reject });
+                    const headers = { 'Content-Type': 'application/json' };
+                    if (this.sessionId) {
+                        headers['Mcp-Session-Id'] = this.sessionId;
+                    }
 
-                        fetch(this.postEndpoint, {
-                            method: 'POST',
-                            headers: { 'Content-Type': 'application/json' },
-                            body: JSON.stringify(message)
-                        }).catch(err => {
-                            this.pendingRequests.delete(id);
-                            reject(err);
-                        });
-
-                        // Timeout
-                        setTimeout(() => {
-                            if (this.pendingRequests.has(id)) {
-                                this.pendingRequests.delete(id);
-                                reject(new Error('Request timeout'));
-                            }
-                        }, 30000);
+                    const response = await fetch(this.mcpEndpoint, {
+                        method: 'POST',
+                        headers,
+                        body: JSON.stringify(message)
                     });
-                },
 
-                handleMcpMessage(data) {
-                    // Handle response to our request
-                    if (data.id && this.pendingRequests.has(data.id)) {
-                        const { resolve, reject } = this.pendingRequests.get(data.id);
-                        this.pendingRequests.delete(data.id);
-
-                        if (data.error) {
-                            this.log('error', `Error: ${data.error.message}`);
-                            reject(new Error(data.error.message));
-                        } else {
-                            this.log('success', `Response received for request ${data.id}`);
-                            resolve(data.result);
-                        }
+                    if (!response.ok) {
+                        throw new Error(`HTTP ${response.status}: ${response.statusText}`);
                     }
 
-                    // Handle notifications
-                    if (data.method) {
-                        this.log('info', `Notification: ${data.method}`);
+                    // Check for session ID in response headers
+                    const newSessionId = response.headers.get('Mcp-Session-Id');
+                    if (newSessionId) {
+                        this.sessionId = newSessionId;
+                        this.log('info', `Session: ${newSessionId.substring(0, 8)}...`);
                     }
+
+                    const data = await response.json();
+
+                    if (data.error) {
+                        this.log('error', `Error: ${data.error.message}`);
+                        throw new Error(data.error.message);
+                    }
+
+                    this.log('success', `Response received for ${method}`);
+                    return data.result;
                 },
 
                 async initializeSession() {
@@ -770,6 +707,7 @@
                     } catch (error) {
                         this.log('error', `Initialization failed: ${error.message}`);
                         this.connecting = false;
+                        throw error;
                     }
                 },
 

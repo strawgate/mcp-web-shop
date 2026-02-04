@@ -5,8 +5,11 @@ description = "Web frontend for MCP Shop - Order shirts using Model Context Prot
 readme = "README.md"
 requires-python = ">=3.11"
 dependencies = [
+    "fastmcp>=2.14.5",
     "httpx>=0.28.1",
     "mcp>=1.26.0",
+    "starlette>=0.52.1",
+    "uvicorn>=0.40.0",
 ]
 
 [project.scripts]

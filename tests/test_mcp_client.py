@@ -15,11 +15,11 @@ class TestMCPShopClient:
     def test_client_initialization(self):
         """Test that client initializes with correct URL."""
         client = MCPShopClient()
-        assert client.url == "https://mcp.shop/sse"
+        assert client.url == "https://mcp.shop/mcp"
 
     def test_client_custom_url(self):
         """Test that client accepts custom URL."""
-        custom_url = "https://custom.mcp.shop/sse"
+        custom_url = "https://custom.mcp.shop/mcp"
         client = MCPShopClient(url=custom_url)
         assert client.url == custom_url
 
