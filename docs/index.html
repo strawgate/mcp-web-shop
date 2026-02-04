@@ -1,0 +1,911 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MCP Shop - Order Your Shirt</title>
+    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+    <style>
+        :root {
+            --primary: #6366f1;
+            --primary-dark: #4f46e5;
+            --success: #10b981;
+            --error: #ef4444;
+            --bg: #f8fafc;
+            --card-bg: #ffffff;
+            --text: #1e293b;
+            --text-muted: #64748b;
+            --border: #e2e8f0;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            line-height: 1.6;
+            min-height: 100vh;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 2rem;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 2rem;
+        }
+
+        header h1 {
+            font-size: 2.5rem;
+            color: var(--primary);
+            margin-bottom: 0.5rem;
+        }
+
+        header p {
+            color: var(--text-muted);
+            font-size: 1.1rem;
+        }
+
+        .status-bar {
+            background: var(--card-bg);
+            border-radius: 12px;
+            padding: 1rem 1.5rem;
+            margin-bottom: 2rem;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            flex-wrap: wrap;
+        }
+
+        .status-indicator {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .status-dot {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background: var(--error);
+        }
+
+        .status-dot.connected {
+            background: var(--success);
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        .btn {
+            padding: 0.75rem 1.5rem;
+            border: none;
+            border-radius: 8px;
+            font-size: 1rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .btn-primary {
+            background: var(--primary);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: var(--primary-dark);
+        }
+
+        .btn-primary:disabled {
+            background: var(--text-muted);
+            cursor: not-allowed;
+        }
+
+        .btn-secondary {
+            background: var(--border);
+            color: var(--text);
+        }
+
+        .btn-secondary:hover {
+            background: #d1d5db;
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 2rem;
+            margin-bottom: 2rem;
+        }
+
+        .card {
+            background: var(--card-bg);
+            border-radius: 16px;
+            padding: 1.5rem;
+            box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1);
+        }
+
+        .card h2 {
+            font-size: 1.25rem;
+            margin-bottom: 1rem;
+            color: var(--text);
+        }
+
+        .product-list {
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+        }
+
+        .product-item {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            padding: 1rem;
+            border: 2px solid var(--border);
+            border-radius: 12px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .product-item:hover {
+            border-color: var(--primary);
+            background: #f8f7ff;
+        }
+
+        .product-item.selected {
+            border-color: var(--primary);
+            background: #eef2ff;
+        }
+
+        .product-image {
+            width: 80px;
+            height: 80px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 2rem;
+        }
+
+        .product-info {
+            flex: 1;
+        }
+
+        .product-name {
+            font-weight: 600;
+            margin-bottom: 0.25rem;
+        }
+
+        .product-price {
+            color: var(--primary);
+            font-weight: 600;
+        }
+
+        .product-description {
+            color: var(--text-muted);
+            font-size: 0.875rem;
+        }
+
+        .form-group {
+            margin-bottom: 1.25rem;
+        }
+
+        .form-group label {
+            display: block;
+            font-weight: 500;
+            margin-bottom: 0.5rem;
+            color: var(--text);
+        }
+
+        .form-group input,
+        .form-group select {
+            width: 100%;
+            padding: 0.75rem 1rem;
+            border: 2px solid var(--border);
+            border-radius: 8px;
+            font-size: 1rem;
+            transition: border-color 0.2s;
+        }
+
+        .form-group input:focus,
+        .form-group select:focus {
+            outline: none;
+            border-color: var(--primary);
+        }
+
+        .size-grid {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 0.5rem;
+        }
+
+        .size-btn {
+            padding: 0.75rem;
+            border: 2px solid var(--border);
+            border-radius: 8px;
+            background: white;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .size-btn:hover {
+            border-color: var(--primary);
+        }
+
+        .size-btn.selected {
+            border-color: var(--primary);
+            background: var(--primary);
+            color: white;
+        }
+
+        .order-summary {
+            background: #f1f5f9;
+            border-radius: 12px;
+            padding: 1.5rem;
+            margin-top: 1rem;
+        }
+
+        .summary-row {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 0.5rem;
+        }
+
+        .summary-row.total {
+            font-weight: 600;
+            font-size: 1.25rem;
+            margin-top: 1rem;
+            padding-top: 1rem;
+            border-top: 2px solid var(--border);
+        }
+
+        .tools-panel {
+            margin-top: 2rem;
+        }
+
+        .tool-item {
+            background: #f8f7ff;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 1rem;
+            margin-bottom: 0.5rem;
+        }
+
+        .tool-name {
+            font-weight: 600;
+            color: var(--primary);
+        }
+
+        .tool-description {
+            color: var(--text-muted);
+            font-size: 0.875rem;
+        }
+
+        .log-panel {
+            background: #1e293b;
+            border-radius: 12px;
+            padding: 1rem;
+            margin-top: 2rem;
+            max-height: 300px;
+            overflow-y: auto;
+        }
+
+        .log-entry {
+            font-family: 'Monaco', 'Menlo', monospace;
+            font-size: 0.8rem;
+            color: #94a3b8;
+            padding: 0.25rem 0;
+            border-bottom: 1px solid #334155;
+        }
+
+        .log-entry.success {
+            color: #34d399;
+        }
+
+        .log-entry.error {
+            color: #f87171;
+        }
+
+        .log-entry.info {
+            color: #60a5fa;
+        }
+
+        .alert {
+            padding: 1rem;
+            border-radius: 8px;
+            margin-bottom: 1rem;
+        }
+
+        .alert-success {
+            background: #d1fae5;
+            color: #065f46;
+            border: 1px solid #a7f3d0;
+        }
+
+        .alert-error {
+            background: #fee2e2;
+            color: #991b1b;
+            border: 1px solid #fecaca;
+        }
+
+        .loading-spinner {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 2px solid #ffffff40;
+            border-top-color: white;
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .tabs {
+            display: flex;
+            gap: 0.5rem;
+            margin-bottom: 1rem;
+        }
+
+        .tab {
+            padding: 0.5rem 1rem;
+            border: none;
+            background: none;
+            font-size: 0.9rem;
+            cursor: pointer;
+            border-bottom: 2px solid transparent;
+            color: var(--text-muted);
+            transition: all 0.2s;
+        }
+
+        .tab.active {
+            color: var(--primary);
+            border-bottom-color: var(--primary);
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                padding: 1rem;
+            }
+
+            header h1 {
+                font-size: 1.75rem;
+            }
+
+            .grid {
+                grid-template-columns: 1fr;
+            }
+
+            .size-grid {
+                grid-template-columns: repeat(3, 1fr);
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container" x-data="mcpShop()">
+        <header>
+            <h1>MCP Shop</h1>
+            <p>Order your shirt using the Model Context Protocol</p>
+        </header>
+
+        <!-- Connection Status -->
+        <div class="status-bar">
+            <div class="status-indicator">
+                <div class="status-dot" :class="{ connected: connected }"></div>
+                <span x-text="connected ? 'Connected to mcp.shop' : 'Disconnected'"></span>
+            </div>
+            <button class="btn btn-primary" @click="connect()" :disabled="connecting">
+                <span x-show="connecting" class="loading-spinner"></span>
+                <span x-text="connecting ? 'Connecting...' : (connected ? 'Reconnect' : 'Connect')"></span>
+            </button>
+            <span x-show="tools.length > 0" style="margin-left: auto; color: var(--text-muted);">
+                <span x-text="tools.length"></span> tools available
+            </span>
+        </div>
+
+        <!-- Alerts -->
+        <div x-show="alert.show" class="alert" :class="'alert-' + alert.type">
+            <span x-text="alert.message"></span>
+        </div>
+
+        <!-- Main Content -->
+        <div class="grid">
+            <!-- Products Panel -->
+            <div class="card">
+                <h2>Select Product</h2>
+                <div class="product-list">
+                    <template x-for="product in products" :key="product.id">
+                        <div class="product-item"
+                             :class="{ selected: selectedProduct?.id === product.id }"
+                             @click="selectProduct(product)">
+                            <div class="product-image">
+                                <span x-text="product.emoji || '👕'"></span>
+                            </div>
+                            <div class="product-info">
+                                <div class="product-name" x-text="product.name"></div>
+                                <div class="product-description" x-text="product.description"></div>
+                                <div class="product-price" x-text="'$' + product.price.toFixed(2)"></div>
+                            </div>
+                        </div>
+                    </template>
+                </div>
+
+                <button class="btn btn-secondary" style="width: 100%; margin-top: 1rem;"
+                        @click="listProducts()" :disabled="!connected">
+                    Refresh Products from MCP
+                </button>
+            </div>
+
+            <!-- Order Form -->
+            <div class="card">
+                <h2>Order Details</h2>
+
+                <div class="form-group">
+                    <label>Size</label>
+                    <div class="size-grid">
+                        <template x-for="size in sizes" :key="size">
+                            <button class="size-btn"
+                                    :class="{ selected: selectedSize === size }"
+                                    @click="selectedSize = size"
+                                    x-text="size">
+                            </button>
+                        </template>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="quantity">Quantity</label>
+                    <input type="number" id="quantity" x-model.number="quantity" min="1" max="10">
+                </div>
+
+                <div class="form-group">
+                    <label for="name">Your Name</label>
+                    <input type="text" id="name" x-model="customerName" placeholder="Enter your name">
+                </div>
+
+                <div class="form-group">
+                    <label for="email">Email</label>
+                    <input type="email" id="email" x-model="customerEmail" placeholder="your@email.com">
+                </div>
+
+                <div class="form-group">
+                    <label for="address">Shipping Address</label>
+                    <input type="text" id="address" x-model="shippingAddress" placeholder="123 Main St, City, Country">
+                </div>
+
+                <div class="order-summary" x-show="selectedProduct">
+                    <h3 style="margin-bottom: 1rem;">Order Summary</h3>
+                    <div class="summary-row">
+                        <span x-text="selectedProduct?.name"></span>
+                        <span x-text="'$' + (selectedProduct?.price || 0).toFixed(2)"></span>
+                    </div>
+                    <div class="summary-row">
+                        <span>Size</span>
+                        <span x-text="selectedSize || 'Not selected'"></span>
+                    </div>
+                    <div class="summary-row">
+                        <span>Quantity</span>
+                        <span x-text="quantity"></span>
+                    </div>
+                    <div class="summary-row total">
+                        <span>Total</span>
+                        <span x-text="'$' + ((selectedProduct?.price || 0) * quantity).toFixed(2)"></span>
+                    </div>
+                </div>
+
+                <button class="btn btn-primary" style="width: 100%; margin-top: 1.5rem;"
+                        @click="placeOrder()"
+                        :disabled="!canOrder || ordering">
+                    <span x-show="ordering" class="loading-spinner"></span>
+                    <span x-text="ordering ? 'Placing Order...' : 'Place Order via MCP'"></span>
+                </button>
+            </div>
+        </div>
+
+        <!-- Tools & Logs -->
+        <div class="card tools-panel">
+            <div class="tabs">
+                <button class="tab" :class="{ active: activeTab === 'tools' }" @click="activeTab = 'tools'">
+                    Available Tools
+                </button>
+                <button class="tab" :class="{ active: activeTab === 'logs' }" @click="activeTab = 'logs'">
+                    Connection Logs
+                </button>
+            </div>
+
+            <!-- Tools List -->
+            <div x-show="activeTab === 'tools'">
+                <template x-if="tools.length === 0">
+                    <p style="color: var(--text-muted);">Connect to mcp.shop to see available tools</p>
+                </template>
+                <template x-for="tool in tools" :key="tool.name">
+                    <div class="tool-item">
+                        <div class="tool-name" x-text="tool.name"></div>
+                        <div class="tool-description" x-text="tool.description"></div>
+                    </div>
+                </template>
+            </div>
+
+            <!-- Logs -->
+            <div x-show="activeTab === 'logs'" class="log-panel">
+                <template x-for="(log, index) in logs" :key="index">
+                    <div class="log-entry" :class="log.type" x-text="log.message"></div>
+                </template>
+                <template x-if="logs.length === 0">
+                    <div class="log-entry">No logs yet. Connect to start.</div>
+                </template>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function mcpShop() {
+            return {
+                // Connection state
+                connected: false,
+                connecting: false,
+                mcpEndpoint: 'https://mcp.shop/sse',
+                sessionId: null,
+                eventSource: null,
+                messageId: 0,
+                pendingRequests: new Map(),
+
+                // UI state
+                activeTab: 'tools',
+                alert: { show: false, type: 'success', message: '' },
+                logs: [],
+
+                // Shop data
+                tools: [],
+                products: [
+                    { id: 'mcp-shirt-1', name: 'MCP Classic Tee', description: 'The original Model Context Protocol shirt', price: 29.99, emoji: '👕' },
+                    { id: 'mcp-shirt-2', name: 'MCP Developer Hoodie', description: 'Stay warm while building with MCP', price: 59.99, emoji: '🧥' },
+                    { id: 'mcp-shirt-3', name: 'MCP Logo Cap', description: 'Show your MCP pride', price: 24.99, emoji: '🧢' },
+                ],
+                sizes: ['XS', 'S', 'M', 'L', 'XL'],
+
+                // Order state
+                selectedProduct: null,
+                selectedSize: 'M',
+                quantity: 1,
+                customerName: '',
+                customerEmail: '',
+                shippingAddress: '',
+                ordering: false,
+
+                get canOrder() {
+                    return this.connected &&
+                           this.selectedProduct &&
+                           this.selectedSize &&
+                           this.quantity > 0 &&
+                           this.customerName &&
+                           this.customerEmail;
+                },
+
+                init() {
+                    this.log('info', 'MCP Shop initialized. Click Connect to start.');
+                    // Auto-connect on load
+                    setTimeout(() => this.connect(), 500);
+                },
+
+                log(type, message) {
+                    const timestamp = new Date().toLocaleTimeString();
+                    this.logs.unshift({ type, message: `[${timestamp}] ${message}` });
+                    if (this.logs.length > 100) this.logs.pop();
+                },
+
+                showAlert(type, message) {
+                    this.alert = { show: true, type, message };
+                    setTimeout(() => this.alert.show = false, 5000);
+                },
+
+                async connect() {
+                    if (this.connecting) return;
+
+                    this.connecting = true;
+                    this.log('info', `Connecting to ${this.mcpEndpoint}...`);
+
+                    // Close existing connection
+                    if (this.eventSource) {
+                        this.eventSource.close();
+                        this.eventSource = null;
+                    }
+
+                    try {
+                        // Create SSE connection
+                        this.eventSource = new EventSource(this.mcpEndpoint);
+
+                        this.eventSource.onopen = () => {
+                            this.log('success', 'SSE connection opened');
+                        };
+
+                        // Handle endpoint message (contains the POST URL for messages)
+                        this.eventSource.addEventListener('endpoint', (event) => {
+                            const endpoint = event.data;
+                            this.postEndpoint = new URL(endpoint, this.mcpEndpoint).href;
+                            this.log('info', `Message endpoint: ${this.postEndpoint}`);
+
+                            // Initialize the session
+                            this.initializeSession();
+                        });
+
+                        // Handle MCP messages
+                        this.eventSource.addEventListener('message', (event) => {
+                            try {
+                                const data = JSON.parse(event.data);
+                                this.handleMcpMessage(data);
+                            } catch (e) {
+                                this.log('error', `Failed to parse message: ${e.message}`);
+                            }
+                        });
+
+                        this.eventSource.onerror = (error) => {
+                            this.log('error', 'SSE connection error');
+                            this.connected = false;
+                            this.connecting = false;
+                        };
+
+                        // Timeout for connection
+                        setTimeout(() => {
+                            if (this.connecting && !this.connected) {
+                                this.connecting = false;
+                                this.log('error', 'Connection timeout. Make sure mcp.shop is accessible.');
+                            }
+                        }, 10000);
+
+                    } catch (error) {
+                        this.log('error', `Connection failed: ${error.message}`);
+                        this.connecting = false;
+                    }
+                },
+
+                async sendMessage(method, params = {}) {
+                    if (!this.postEndpoint) {
+                        this.log('error', 'Not connected - no endpoint available');
+                        return null;
+                    }
+
+                    const id = ++this.messageId;
+                    const message = {
+                        jsonrpc: '2.0',
+                        id,
+                        method,
+                        params
+                    };
+
+                    this.log('info', `Sending: ${method}`);
+
+                    return new Promise((resolve, reject) => {
+                        this.pendingRequests.set(id, { resolve, reject });
+
+                        fetch(this.postEndpoint, {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify(message)
+                        }).catch(err => {
+                            this.pendingRequests.delete(id);
+                            reject(err);
+                        });
+
+                        // Timeout
+                        setTimeout(() => {
+                            if (this.pendingRequests.has(id)) {
+                                this.pendingRequests.delete(id);
+                                reject(new Error('Request timeout'));
+                            }
+                        }, 30000);
+                    });
+                },
+
+                handleMcpMessage(data) {
+                    // Handle response to our request
+                    if (data.id && this.pendingRequests.has(data.id)) {
+                        const { resolve, reject } = this.pendingRequests.get(data.id);
+                        this.pendingRequests.delete(data.id);
+
+                        if (data.error) {
+                            this.log('error', `Error: ${data.error.message}`);
+                            reject(new Error(data.error.message));
+                        } else {
+                            this.log('success', `Response received for request ${data.id}`);
+                            resolve(data.result);
+                        }
+                    }
+
+                    // Handle notifications
+                    if (data.method) {
+                        this.log('info', `Notification: ${data.method}`);
+                    }
+                },
+
+                async initializeSession() {
+                    try {
+                        const result = await this.sendMessage('initialize', {
+                            protocolVersion: '2024-11-05',
+                            capabilities: {
+                                roots: { listChanged: true },
+                                sampling: {}
+                            },
+                            clientInfo: {
+                                name: 'MCP Web Shop',
+                                version: '1.0.0'
+                            }
+                        });
+
+                        this.log('success', 'Session initialized');
+                        this.log('info', `Server: ${result?.serverInfo?.name || 'unknown'} v${result?.serverInfo?.version || '?'}`);
+
+                        // Send initialized notification
+                        await this.sendMessage('notifications/initialized', {});
+
+                        this.connected = true;
+                        this.connecting = false;
+
+                        // List available tools
+                        await this.listTools();
+
+                        // Try to list products
+                        await this.listProducts();
+
+                    } catch (error) {
+                        this.log('error', `Initialization failed: ${error.message}`);
+                        this.connecting = false;
+                    }
+                },
+
+                async listTools() {
+                    try {
+                        const result = await this.sendMessage('tools/list', {});
+                        this.tools = result?.tools || [];
+                        this.log('success', `Found ${this.tools.length} tools`);
+
+                        // Log each tool
+                        this.tools.forEach(tool => {
+                            this.log('info', `  - ${tool.name}: ${tool.description || 'No description'}`);
+                        });
+
+                    } catch (error) {
+                        this.log('error', `Failed to list tools: ${error.message}`);
+                    }
+                },
+
+                async listProducts() {
+                    if (!this.connected) return;
+
+                    try {
+                        // Try to call list_products or get_products tool
+                        const toolNames = ['list_products', 'get_products', 'products', 'list-products'];
+                        let found = false;
+
+                        for (const toolName of toolNames) {
+                            const tool = this.tools.find(t => t.name.toLowerCase().includes('product') || t.name === toolName);
+                            if (tool) {
+                                this.log('info', `Calling tool: ${tool.name}`);
+                                const result = await this.callTool(tool.name, {});
+                                if (result?.content) {
+                                    this.parseProducts(result.content);
+                                    found = true;
+                                    break;
+                                }
+                            }
+                        }
+
+                        if (!found) {
+                            this.log('info', 'No product listing tool found, using defaults');
+                        }
+
+                    } catch (error) {
+                        this.log('error', `Failed to list products: ${error.message}`);
+                    }
+                },
+
+                parseProducts(content) {
+                    try {
+                        // Handle different response formats
+                        if (Array.isArray(content)) {
+                            const textContent = content.find(c => c.type === 'text');
+                            if (textContent?.text) {
+                                const parsed = JSON.parse(textContent.text);
+                                if (Array.isArray(parsed)) {
+                                    this.products = parsed;
+                                    this.log('success', `Loaded ${this.products.length} products from MCP`);
+                                }
+                            }
+                        }
+                    } catch (e) {
+                        this.log('info', 'Could not parse products, using defaults');
+                    }
+                },
+
+                async callTool(name, args) {
+                    try {
+                        const result = await this.sendMessage('tools/call', {
+                            name,
+                            arguments: args
+                        });
+                        return result;
+                    } catch (error) {
+                        this.log('error', `Tool call failed: ${error.message}`);
+                        throw error;
+                    }
+                },
+
+                selectProduct(product) {
+                    this.selectedProduct = product;
+                    this.log('info', `Selected: ${product.name}`);
+                },
+
+                async placeOrder() {
+                    if (!this.canOrder) return;
+
+                    this.ordering = true;
+                    this.log('info', 'Placing order...');
+
+                    try {
+                        // Look for order-related tools
+                        const orderTool = this.tools.find(t =>
+                            t.name.toLowerCase().includes('order') ||
+                            t.name.toLowerCase().includes('purchase') ||
+                            t.name.toLowerCase().includes('buy')
+                        );
+
+                        const orderData = {
+                            product_id: this.selectedProduct.id,
+                            product_name: this.selectedProduct.name,
+                            size: this.selectedSize,
+                            quantity: this.quantity,
+                            customer_name: this.customerName,
+                            customer_email: this.customerEmail,
+                            shipping_address: this.shippingAddress,
+                            total: (this.selectedProduct.price * this.quantity).toFixed(2)
+                        };
+
+                        if (orderTool) {
+                            this.log('info', `Using tool: ${orderTool.name}`);
+                            const result = await this.callTool(orderTool.name, orderData);
+                            this.log('success', 'Order placed successfully!');
+                            this.showAlert('success', `Order placed! ${JSON.stringify(result?.content?.[0]?.text || 'Check your email for confirmation.')}`);
+                        } else {
+                            // Simulate order if no tool available
+                            this.log('info', 'No order tool found, simulating order...');
+                            await new Promise(resolve => setTimeout(resolve, 1000));
+                            this.log('success', `Order simulated: ${JSON.stringify(orderData)}`);
+                            this.showAlert('success', `Order simulated for ${this.quantity}x ${this.selectedProduct.name} (${this.selectedSize}). In production, this would call the MCP order tool.`);
+                        }
+
+                        // Reset form
+                        this.selectedProduct = null;
+                        this.quantity = 1;
+
+                    } catch (error) {
+                        this.log('error', `Order failed: ${error.message}`);
+                        this.showAlert('error', `Order failed: ${error.message}`);
+                    } finally {
+                        this.ordering = false;
+                    }
+                }
+            };
+        }
+    </script>
+</body>
+</html>

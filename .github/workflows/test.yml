@@ -1,0 +1,54 @@
+# Test workflow for MCP Shop
+# Runs tests using Python and uv
+
+name: Test
+
+on:
+  push:
+    branches: ["main", "master", "claude/*"]
+  pull_request:
+    branches: ["main", "master"]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v5
+        with:
+          version: "latest"
+
+      - name: Set up Python
+        run: uv python install 3.11
+
+      - name: Install dependencies
+        run: uv sync --all-extras --dev
+
+      - name: Run tests
+        run: uv run pytest -v
+
+      - name: Validate HTML
+        run: |
+          # Basic HTML validation
+          if grep -q "<!DOCTYPE html>" docs/index.html; then
+            echo "HTML file has proper DOCTYPE"
+          else
+            echo "Missing DOCTYPE" && exit 1
+          fi
+
+          # Check for Alpine.js
+          if grep -q "alpinejs" docs/index.html; then
+            echo "Alpine.js is included"
+          else
+            echo "Alpine.js not found" && exit 1
+          fi
+
+          # Check for MCP shop integration
+          if grep -q "mcp.shop" docs/index.html; then
+            echo "MCP shop endpoint configured"
+          else
+            echo "MCP shop endpoint not found" && exit 1
+          fi
